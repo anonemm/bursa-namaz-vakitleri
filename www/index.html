@@ -61,36 +61,63 @@
             padding: 20px;
             color: #a8dadc;
         }
+        .kaynak {
+            margin-top: 15px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+        }
     </style>
 </head>
 <body>
 
     <div class="header">
         <h1>BURSA</h1>
-        <p id="tarih">Yükleniyor...</p>
+        <p id="tarih">Diyanet Verisi Yükleniyor...</p>
     </div>
 
     <div class="card" id="vakitler-listesi">
-        <div class="loading">Vakitler getiriliyor...</div>
+        <div class="loading">Vakitler Diyanet'ten getiriliyor...</div>
     </div>
 
-    <script>
-        async function vakitleriGetir() {
-            try {
-                const response = await fetch('https://aladhan.com');
-                const data = await response.json();
-                const timings = data.data.timings;
-                const date = data.data.date.readable;
+    <div class="kaynak">Kaynak: Diyanet İşleri Başkanlığı</div>
 
-                document.getElementById('tarih').innerText = date;
+    <script>
+        async function diyanettenGetir() {
+            try {
+                // Diyanet sayfasını okumak için aracı (proxy) adresi birleştiriyoruz
+                const hedef = "https://namazvakitleri.diyanet.gov.tr/tr-TR/9335/bursa-namaz-vakitleri";
+                const proxy = "https://allorigins.win" + encodeURIComponent(hedef);
+
+                const response = await fetch(proxy);
+                const json = await response.json();
+                
+                // Gelen sayfa kodunu sanal bir HTML belgesine çeviriyoruz
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(json.contents, 'text/html');
+
+                // Diyanet sayfasındaki günlük vakit kutularını (data-vakit-name) okuyoruz
+                const imsak = doc.querySelector('[data-vakit-name="imsak"] .tpt-time')?.innerText.trim();
+                const gunes = doc.querySelector('[data-vakit-name="gunes"] .tpt-time')?.innerText.trim();
+                const ogle = doc.querySelector('[data-vakit-name="ogle"] .tpt-time')?.innerText.trim();
+                const ikindi = doc.querySelector('[data-vakit-name="ikindi"] .tpt-time')?.innerText.trim();
+                const aksam = doc.querySelector('[data-vakit-name="aksam"] .tpt-time')?.innerText.trim();
+                const yatsi = doc.querySelector('[data-vakit-name="yatsi"] .tpt-time')?.innerText.trim();
+
+                // Sayfadaki Miladi tarihi alıyoruz
+                const tarihMetni = doc.querySelector('.ti-miladi')?.innerText.trim() || new Date().toLocaleDateString('tr-TR');
+                document.getElementById('tarih').innerText = tarihMetni;
+
+                if (!imsak) {
+                    throw new Error("Vakitler okunamadı");
+                }
 
                 const vakitler = [
-                    { ad: 'İmsak', saat: timings.Fajr },
-                    { ad: 'Güneş', saat: timings.Sunrise },
-                    { ad: 'Öğle', saat: timings.Dhuhr },
-                    { ad: 'İkindi', saat: timings.Asr },
-                    { ad: 'Akşam', saat: timings.Maghrib },
-                    { ad: 'Yatsı', saat: timings.Isha }
+                    { ad: 'İmsak', saat: imsak },
+                    { ad: 'Güneş', saat: gunes },
+                    { ad: 'Öğle', saat: ogle },
+                    { ad: 'İkindi', saat: ikindi },
+                    { ad: 'Akşam', saat: aksam },
+                    { ad: 'Yatsı', saat: yatsi }
                 ];
 
                 let html = '';
@@ -104,12 +131,13 @@
                 });
 
                 document.getElementById('vakitler-listesi').innerHTML = html;
+
             } catch (error) {
-                document.getElementById('vakitler-listesi').innerHTML = '<div class="loading">İnternet bağlantınızı kontrol edin.</div>';
+                document.getElementById('vakitler-listesi').innerHTML = '<div class="loading">Veri çekilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</div>';
             }
         }
 
-        vakitleriGetir();
+        diyanettenGetir();
     </script>
 </body>
 </html>

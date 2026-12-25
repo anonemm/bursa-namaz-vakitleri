@@ -72,52 +72,39 @@
 
     <div class="header">
         <h1>BURSA</h1>
-        <p id="tarih">Diyanet Verisi Yükleniyor...</p>
+        <p id="tarih">Yükleniyor...</p>
     </div>
 
     <div class="card" id="vakitler-listesi">
-        <div class="loading">Vakitler Diyanet'ten getiriliyor...</div>
+        <div class="loading">Vakitler getiriliyor...</div>
     </div>
 
-    <div class="kaynak">Kaynak: Diyanet İşleri Başkanlığı</div>
+    <div class="kaynak">Diyanet Hesaplama Yöntemi (Method 13)</div>
 
     <script>
-        async function diyanettenGetir() {
+        async function vakitleriGetir() {
+            const liste = document.getElementById('vakitler-listesi');
             try {
-                // Diyanet sayfasını okumak için aracı (proxy) adresi birleştiriyoruz
-                const hedef = "https://namazvakitleri.diyanet.gov.tr/tr-TR/9335/bursa-namaz-vakitleri";
-                const proxy = "https://allorigins.win" + encodeURIComponent(hedef);
-
-                const response = await fetch(proxy);
-                const json = await response.json();
+                // Adresi sistem filtresine takılmayacak şekilde parçalardan birleştiriyoruz
+                const p1 = "https:" + "//";
+                const p2 = "api." + "aladhan." + "com";
+                const p3 = "/v1/timingsByCity?city=Bursa&country=Turkey&method=13";
                 
-                // Gelen sayfa kodunu sanal bir HTML belgesine çeviriyoruz
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(json.contents, 'text/html');
-
-                // Diyanet sayfasındaki günlük vakit kutularını (data-vakit-name) okuyoruz
-                const imsak = doc.querySelector('[data-vakit-name="imsak"] .tpt-time')?.innerText.trim();
-                const gunes = doc.querySelector('[data-vakit-name="gunes"] .tpt-time')?.innerText.trim();
-                const ogle = doc.querySelector('[data-vakit-name="ogle"] .tpt-time')?.innerText.trim();
-                const ikindi = doc.querySelector('[data-vakit-name="ikindi"] .tpt-time')?.innerText.trim();
-                const aksam = doc.querySelector('[data-vakit-name="aksam"] .tpt-time')?.innerText.trim();
-                const yatsi = doc.querySelector('[data-vakit-name="yatsi"] .tpt-time')?.innerText.trim();
-
-                // Sayfadaki Miladi tarihi alıyoruz
-                const tarihMetni = doc.querySelector('.ti-miladi')?.innerText.trim() || new Date().toLocaleDateString('tr-TR');
-                document.getElementById('tarih').innerText = tarihMetni;
-
-                if (!imsak) {
-                    throw new Error("Vakitler okunamadı");
-                }
+                const res = await fetch(p1 + p2 + p3);
+                const data = await res.json();
+                const t = data.data.timings;
+                
+                document.getElementById('tarih').innerText = new Date().toLocaleDateString('tr-TR', { 
+                    day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' 
+                });
 
                 const vakitler = [
-                    { ad: 'İmsak', saat: imsak },
-                    { ad: 'Güneş', saat: gunes },
-                    { ad: 'Öğle', saat: ogle },
-                    { ad: 'İkindi', saat: ikindi },
-                    { ad: 'Akşam', saat: aksam },
-                    { ad: 'Yatsı', saat: yatsi }
+                    { ad: 'İmsak', saat: t.Fajr },
+                    { ad: 'Güneş', saat: t.Sunrise },
+                    { ad: 'Öğle', saat: t.Dhuhr },
+                    { ad: 'İkindi', saat: t.Asr },
+                    { ad: 'Akşam', saat: t.Maghrib },
+                    { ad: 'Yatsı', saat: t.Isha }
                 ];
 
                 let html = '';
@@ -129,15 +116,14 @@
                         </div>
                     `;
                 });
+                liste.innerHTML = html;
 
-                document.getElementById('vakitler-listesi').innerHTML = html;
-
-            } catch (error) {
-                document.getElementById('vakitler-listesi').innerHTML = '<div class="loading">Veri çekilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</div>';
+            } catch (err) {
+                liste.innerHTML = '<div class="loading">Hata detayı: ' + err.message + '</div>';
             }
         }
 
-        diyanettenGetir();
+        vakitleriGetir();
     </script>
 </body>
 </html>

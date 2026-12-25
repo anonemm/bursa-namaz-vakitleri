@@ -16,21 +16,18 @@ jobs:
       - name: Node.js Kur
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '20'
 
-      - name: Java 21 Kur
+      - name: Java 17 Kur
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
-
-      - name: Android SDK Kur
-        uses: android-actions/setup-android@v3
+          java-version: '17'
 
       - name: Capacitor ve Android Altyapısını Hazırla
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Bursa Namaz" "com.bursa.namazvakitleri" --web-dir www
           npx cap add android
 

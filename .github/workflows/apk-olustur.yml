@@ -1,149 +1,48 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bursa Namaz Vakitleri</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
-            color: white;
-            margin: 0;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-            box-sizing: border-box;
-        }
-        .header {
-            text-align: center;
-            margin-top: 20px;
-            margin-bottom: 30px;
-        }
-        .header h1 {
-            margin: 0;
-            font-size: 28px;
-            letter-spacing: 1px;
-        }
-        .header p {
-            margin: 5px 0 0;
-            color: #a8dadc;
-            font-size: 16px;
-        }
-        .card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            border-radius: 16px;
-            width: 100%;
-            max-width: 400px;
-            padding: 15px 20px;
-            box-sizing: border-box;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        }
-        .vakit-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 15px 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            font-size: 18px;
-        }
-        .vakit-row:last-child {
-            border-bottom: none;
-        }
-        .vakit-saat {
-            font-weight: bold;
-            color: #f1faee;
-        }
-        .loading {
-            text-align: center;
-            padding: 20px;
-            color: #a8dadc;
-        }
-        .kaynak {
-            margin-top: 15px;
-            font-size: 12px;
-            color: rgba(255, 255, 255, 0.5);
-        }
-    </style>
-</head>
-<body>
+name: Android APK Olustur
 
-    <div class="header">
-        <h1>BURSA</h1>
-        <p id="tarih">Yükleniyor...</p>
-    </div>
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
 
-    <div class="card" id="vakitler-listesi">
-        <div class="loading">Vakitler getiriliyor...</div>
-    </div>
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-    <div class="kaynak">Kaynak: Diyanet Verileri</div>
+    steps:
+      - name: Depoyu İndir
+        uses: actions/checkout@v4
 
-    <script>
-        async function vakitleriGetir() {
-            const liste = document.getElementById('vakitler-listesi');
-            try {
-                // 1. Öncelikli Kaynak: Doğrudan Diyanet Bursa (9335) Verisi
-                const host1 = "ezanvakti.emushaf.net";
-                const yol1 = "/vakitler/9335";
-                const res1 = await fetch("https://" + host1 + yol1);
-                
-                if (res1.ok) {
-                    const data1 = await res1.json();
-                    const bugun = data1[0];
-                    document.getElementById('tarih').innerText = bugun.MiladiTarihUzun || bugun.MiladiTarihKisa;
-                    ekranaYaz([
-                        { ad: 'İmsak', saat: bugun.Imsak },
-                        { ad: 'Güneş', saat: bugun.Gunes },
-                        { ad: 'Öğle', saat: bugun.Ogle },
-                        { ad: 'İkindi', saat: bugun.Ikindi },
-                        { ad: 'Akşam', saat: bugun.Aksam },
-                        { ad: 'Yatsı', saat: bugun.Yatsi }
-                    ]);
-                    return;
-                }
-            } catch (e) {
-                // Birinci kaynak yanıt vermezse otomatik yedeğe geçer
-            }
+      - name: Node.js Kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-            try {
-                // 2. Yedek Kaynak: Diyanet (Method 13) Hesaplamalı Bursa API
-                const host2 = "https://aladhan.com";
-                const yol2 = "/v1/timingsByCity?city=Bursa&country=Turkey&method=13";
-                const res2 = await fetch("https://" + host2 + yol2);
-                const data2 = await res2.json();
-                const t = data2.data.timings;
-                
-                document.getElementById('tarih').innerText = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-                ekranaYaz([
-                    { ad: 'İmsak', saat: t.Fajr },
-                    { ad: 'Güneş', saat: t.Sunrise },
-                    { ad: 'Öğle', saat: t.Dhuhr },
-                    { ad: 'İkindi', saat: t.Asr },
-                    { ad: 'Akşam', saat: t.Maghrib },
-                    { ad: 'Yatsı', saat: t.Isha }
-                ]);
-            } catch (err) {
-                liste.innerHTML = '<div class="loading">Bağlantı hatası: ' + err.message + '</div>';
-            }
-        }
+      - name: Java 17 Kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
-        function ekranaYaz(vakitler) {
-            let html = '';
-            vakitler.forEach(v => {
-                html += `
-                    <div class="vakit-row">
-                        <span>${v.ad}</span>
-                        <span class="vakit-saat">${v.saat}</span>
-                    </div>
-                `;
-            });
-            document.getElementById('vakitler-listesi').innerHTML = html;
-        }
+      - name: Capacitor ve Android Altyapısını Hazırla
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Bursa Namaz" "com.bursa.namazvakitleri" --web-dir www
+          npx cap add android
 
-        vakitleriGetir();
-    </script>
-</body>
-</html>
+      - name: İnternet İznini Ekle
+        run: |
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
+
+      - name: APK Derle (Build)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Oluşan APK Dosyasını Yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bursa-Namaz-Vakitleri-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

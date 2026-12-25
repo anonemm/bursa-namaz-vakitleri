@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bursa Namaz Vakitleri</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .header {
+            text-align: center;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 1px;
+        }
+        .header p {
+            margin: 5px 0 0;
+            color: #a8dadc;
+            font-size: 16px;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 400px;
+            padding: 15px 20px;
+            box-sizing: border-box;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        .vakit-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 18px;
+        }
+        .vakit-row:last-child {
+            border-bottom: none;
+        }
+        .vakit-saat {
+            font-weight: bold;
+            color: #f1faee;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #a8dadc;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>BURSA</h1>
+        <p id="tarih">Yükleniyor...</p>
+    </div>
+
+    <div class="card" id="vakitler-listesi">
+        <div class="loading">Vakitler getiriliyor...</div>
+    </div>
+
+    <script>
+        async function vakitleriGetir() {
+            try {
+                const response = await fetch('https://aladhan.com');
+                const data = await response.json();
+                const timings = data.data.timings;
+                const date = data.data.date.readable;
+
+                document.getElementById('tarih').innerText = date;
+
+                const vakitler = [
+                    { ad: 'İmsak', saat: timings.Fajr },
+                    { ad: 'Güneş', saat: timings.Sunrise },
+                    { ad: 'Öğle', saat: timings.Dhuhr },
+                    { ad: 'İkindi', saat: timings.Asr },
+                    { ad: 'Akşam', saat: timings.Maghrib },
+                    { ad: 'Yatsı', saat: timings.Isha }
+                ];
+
+                let html = '';
+                vakitler.forEach(v => {
+                    html += `
+                        <div class="vakit-row">
+                            <span>${v.ad}</span>
+                            <span class="vakit-saat">${v.saat}</span>
+                        </div>
+                    `;
+                });
+
+                document.getElementById('vakitler-listesi').innerHTML = html;
+            } catch (error) {
+                document.getElementById('vakitler-listesi').innerHTML = '<div class="loading">İnternet bağlantınızı kontrol edin.</div>';
+            }
+        }
+
+        vakitleriGetir();
+    </script>
+</body>
+</html>

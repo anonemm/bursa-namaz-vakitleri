@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bursa Namaz Vakitleri</title>
+    <title>Namaz Vakitleri</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -22,13 +22,34 @@
             margin-top: 20px;
             margin-bottom: 30px;
         }
+        .sehir-secici-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 8px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            user-select: none;
+        }
+        .sehir-secici-btn:active {
+            transform: scale(0.96);
+            background: rgba(255, 255, 255, 0.18);
+        }
         .header h1 {
             margin: 0;
-            font-size: 28px;
+            font-size: 26px;
             letter-spacing: 1px;
         }
+        .ok-ikon {
+            font-size: 16px;
+            color: #a8dadc;
+        }
         .header p {
-            margin: 5px 0 0;
+            margin: 10px 0 0;
             color: #a8dadc;
             font-size: 16px;
         }
@@ -66,12 +87,75 @@
             font-size: 12px;
             color: rgba(255, 255, 255, 0.5);
         }
+
+        /* Şehir Seçim Penceresi (Modal) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .modal-overlay.aktif {
+            display: flex;
+        }
+        .modal-box {
+            background: #1b323c;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 320px;
+            padding: 20px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+        .modal-box h2 {
+            margin: 0 0 15px 0;
+            font-size: 18px;
+            color: #a8dadc;
+            font-weight: 500;
+        }
+        .sehir-secenek {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .sehir-secenek:last-child {
+            margin-bottom: 0;
+        }
+        .sehir-secenek.secili {
+            background: #2a9d8f;
+            border-color: #48cae4;
+        }
+        .sehir-secenek:active {
+            opacity: 0.8;
+        }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <h1>BURSA</h1>
+        <div class="sehir-secici-btn" onclick="modalAc()">
+            <h1 id="sehir-baslik">BURSA</h1>
+            <span class="ok-ikon">▾</span>
+        </div>
         <p id="tarih">Yükleniyor...</p>
     </div>
 
@@ -81,14 +165,48 @@
 
     <div class="kaynak">Diyanet Hesaplama Yöntemi (Method 13)</div>
 
+    <!-- Şehir Seçim Penceresi -->
+    <div class="modal-overlay" id="sehir-modal" onclick="modalKapat(event)">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <h2>Şehir Seçin</h2>
+            <button class="sehir-secenek" id="btn-Bursa" onclick="sehirSec('Bursa', 'BURSA')">BURSA</button>
+            <button class="sehir-secenek" id="btn-Canakkale" onclick="sehirSec('Canakkale', 'ÇANAKKALE')">ÇANAKKALE</button>
+        </div>
+    </div>
+
     <script>
+        let aktifSehirApi = localStorage.getItem('seciliSehirApi') || 'Bursa';
+        let aktifSehirAd = localStorage.getItem('seciliSehirAd') || 'BURSA';
+
+        function modalAc() {
+            document.querySelectorAll('.sehir-secenek').forEach(btn => btn.classList.remove('secili'));
+            const seciliBtn = document.getElementById('btn-' + aktifSehirApi);
+            if (seciliBtn) seciliBtn.classList.add('secili');
+            document.getElementById('sehir-modal').classList.add('aktif');
+        }
+
+        function modalKapat(event) {
+            document.getElementById('sehir-modal').classList.remove('aktif');
+        }
+
+        function sehirSec(apiAdi, gorunenAd) {
+            aktifSehirApi = apiAdi;
+            aktifSehirAd = gorunenAd;
+            localStorage.setItem('seciliSehirApi', apiAdi);
+            localStorage.setItem('seciliSehirAd', gorunenAd);
+            document.getElementById('sehir-modal').classList.remove('aktif');
+            vakitleriGetir();
+        }
+
         async function vakitleriGetir() {
             const liste = document.getElementById('vakitler-listesi');
+            document.getElementById('sehir-baslik').innerText = aktifSehirAd;
+            liste.innerHTML = '<div class="loading">Vakitler getiriliyor...</div>';
+
             try {
-                // Adresi sistem filtresine takılmayacak şekilde parçalardan birleştiriyoruz
                 const p1 = "https:" + "//";
                 const p2 = "api." + "aladhan." + "com";
-                const p3 = "/v1/timingsByCity?city=Bursa&country=Turkey&method=13";
+                const p3 = `/v1/timingsByCity?city=${aktifSehirApi}&country=Turkey&method=13`;
                 
                 const res = await fetch(p1 + p2 + p3);
                 const data = await res.json();
